@@ -8,9 +8,13 @@ PAD في وضع المراقبة (monitor-only):
 
 TODO قبل الإنتاج: استبدال PAD بـ CDCN++/DeepPixBiS وتفعيل القرار.
 """
+
 from __future__ import annotations
-import hashlib, time
+
+import hashlib
+import time
 from typing import Literal, Optional
+
 import yaml
 from fastapi import APIRouter
 from loguru import logger
@@ -26,10 +30,11 @@ def _load_cfg():
     global _CFG
     if _CFG is None:
         from pathlib import Path
+
         for parent in Path(__file__).parents:
             candidate = parent / "config" / "thresholds.yaml"
             if candidate.exists():
-                _CFG = (yaml.safe_load(candidate.read_text()) or {})
+                _CFG = yaml.safe_load(candidate.read_text()) or {}
                 logger.info(f"[verify] thresholds loaded from {candidate}")
                 return _CFG
         _CFG = {}
@@ -56,9 +61,13 @@ class VerifyResponse(BaseModel):
 def _record_audit(*, decision, pad_state, modality, user_hash, reason="", extras=None):
     try:
         from src.services.audit_log import log_attempt
+
         return log_attempt(
-            status=decision.lower(), code=pad_state, reason=reason,
-            detector="pad+face", user_ref=user_hash,
+            status=decision.lower(),
+            code=pad_state,
+            reason=reason,
+            detector="pad+face",
+            user_ref=user_hash,
             extra={"modality": modality, **(extras or {})},
         )
     except Exception as exc:
@@ -77,6 +86,7 @@ async def verify_endpoint(payload: VerifyRequest) -> VerifyResponse:
     live: Optional[float] = None
     try:
         from src.pad.onnx_liveness import predict_liveness
+
         live = predict_liveness(payload.selfie)
         logger.info(f"[verify] PAD (monitor only) liveness={live:.3f}")
     except Exception as e:
@@ -90,6 +100,7 @@ async def verify_endpoint(payload: VerifyRequest) -> VerifyResponse:
     face: Optional[float] = None
     try:
         from src.pad.face_matcher import similarity
+
         face = similarity(payload.selfie, payload.document)
     except Exception as e:
         logger.error(f"face: {e}")
@@ -111,10 +122,17 @@ async def verify_endpoint(payload: VerifyRequest) -> VerifyResponse:
     # ============ 4) Audit ============
     user_hash = hashlib.sha256(payload.selfie[:32].encode()).hexdigest()[:16]
     audit_id = _record_audit(
-        decision=decision, pad_state=pad_state, modality=payload.modality,
-        user_hash=user_hash, reason=reason,
-        extras={"live": live, "face": face, "ms": int((time.time()-t0)*1000),
-                "pad_mode": "monitor_only"},
+        decision=decision,
+        pad_state=pad_state,
+        modality=payload.modality,
+        user_hash=user_hash,
+        reason=reason,
+        extras={
+            "live": live,
+            "face": face,
+            "ms": int((time.time() - t0) * 1000),
+            "pad_mode": "monitor_only",
+        },
     )
     if decision == "ACCEPT" and audit_id is None:
         logger.error("ACCEPT without audit → REVIEW (fail-closed)")
@@ -122,7 +140,11 @@ async def verify_endpoint(payload: VerifyRequest) -> VerifyResponse:
         reason += " [fail-closed]"
 
     return VerifyResponse(
-        decision=decision, pad_state=pad_state, face_score=face,
-        liveness_score=live, reason=reason, audit_id=audit_id,
-        liveness_warning=True,   # دائمًا في وضع المراقبة
+        decision=decision,
+        pad_state=pad_state,
+        face_score=face,
+        liveness_score=live,
+        reason=reason,
+        audit_id=audit_id,
+        liveness_warning=True,  # دائمًا في وضع المراقبة
     )

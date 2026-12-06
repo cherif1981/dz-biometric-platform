@@ -13,9 +13,8 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
-FORCE_REVIEW = _os.getenv('FORCE_REVIEW', 'true').lower() == 'true'
-MODEL_VERIFIED = _os.getenv('MODEL_VERIFIED', 'false').lower() == 'true'
-
+FORCE_REVIEW = _os.getenv("FORCE_REVIEW", "true").lower() == "true"
+MODEL_VERIFIED = _os.getenv("MODEL_VERIFIED", "false").lower() == "true"
 
 
 class AntiSpoofing:
@@ -99,9 +98,11 @@ class AntiSpoofing:
 # -- Safety net: force FORCE_REVIEW on AntiSpoofing.check output --
 def _install_liveness_guard(cls):
     import functools
+
     _orig = getattr(cls, "check", None)
     if _orig is None:
         return
+
     @functools.wraps(_orig)
     def wrapper(self, *a, **kw):
         r = _orig(self, *a, **kw)
@@ -115,7 +116,9 @@ def _install_liveness_guard(cls):
         else:
             r["decision"] = "ACCEPT"
         return r
+
     cls.check = wrapper
     print("[guard] installed on AntiSpoofing.check")
+
 
 _install_liveness_guard(AntiSpoofing)

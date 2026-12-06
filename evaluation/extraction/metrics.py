@@ -1,30 +1,37 @@
 """OCR metrics only. No validity claims."""
-import unicodedata
+
 import re
+import unicodedata
+
 import numpy as np
 
 
 def _lev(a, b):
-    if a == b: return 0
-    if not a: return len(b)
-    if not b: return len(a)
+    if a == b:
+        return 0
+    if not a:
+        return len(b)
+    if not b:
+        return len(a)
     prev = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):
         cur = [i] + [0] * len(b)
         for j, cb in enumerate(b, 1):
-            cur[j] = min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (ca != cb))
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
         prev = cur
     return prev[-1]
 
 
 def cer(pred, gt):
-    if not gt: return 0.0 if not pred else 1.0
+    if not gt:
+        return 0.0 if not pred else 1.0
     return _lev(pred, gt) / len(gt)
 
 
 def wer(pred, gt):
     pw, gw = pred.split(), gt.split()
-    if not gw: return 0.0 if not pw else 1.0
+    if not gw:
+        return 0.0 if not pw else 1.0
     return _lev(" ".join(pw), " ".join(gw)) / len(" ".join(gw))
 
 
@@ -46,9 +53,13 @@ def normalize(s, lang):
 
 
 def field_accuracy(pred, gt, fields):
-    return {f: int(normalize(pred.get(f, ""), "ar" if f.endswith("_ar") else "fr")
-                   == normalize(gt.get(f, ""), "ar" if f.endswith("_ar") else "fr"))
-            for f in fields}
+    return {
+        f: int(
+            normalize(pred.get(f, ""), "ar" if f.endswith("_ar") else "fr")
+            == normalize(gt.get(f, ""), "ar" if f.endswith("_ar") else "fr")
+        )
+        for f in fields
+    }
 
 
 def extraction_report(predictions, ground_truths, fields):

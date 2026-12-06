@@ -42,9 +42,7 @@ def get_settings() -> Settings:
             os.environ.get("SECURITY_CONFIG_PATH", str(config_dir / "security.yaml"))
         ).resolve(),
         pad_model_path=Path(
-            os.environ.get(
-                "PAD_MODEL_PATH", str(root / "anti_spoof/models/MiniFASNetV2.onnx")
-            )
+            os.environ.get("PAD_MODEL_PATH", str(root / "anti_spoof/models/MiniFASNetV2.onnx"))
         ).resolve(),
         pad_attest_dir=Path(
             os.environ.get("PAD_ATTEST_DIR", str(root / "anti_spoof/attestation"))

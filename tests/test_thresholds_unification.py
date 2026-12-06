@@ -15,12 +15,12 @@ def test_antispoofing_service_reads_from_thresholds_yaml():
     t = get_thresholds()
     svc = AntiSpoofingService()
 
-    assert svc.threshold_reject == t.antispoofing_reject, (
-        f"service reject={svc.threshold_reject} != yaml reject={t.antispoofing_reject}"
-    )
-    assert svc.threshold_accept == t.antispoofing_accept, (
-        f"service accept={svc.threshold_accept} != yaml accept={t.antispoofing_accept}"
-    )
+    assert (
+        svc.threshold_reject == t.antispoofing_reject
+    ), f"service reject={svc.threshold_reject} != yaml reject={t.antispoofing_reject}"
+    assert (
+        svc.threshold_accept == t.antispoofing_accept
+    ), f"service accept={svc.threshold_accept} != yaml accept={t.antispoofing_accept}"
 
 
 def test_explicit_override_still_works():
@@ -38,9 +38,9 @@ def test_security_yaml_has_no_face_threshold():
 
     p = pathlib.Path("config/security.yaml")
     data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-    assert "face_matching" not in data, (
-        "security.yaml لا يجب أن يحتوي face_matching — العتبة في thresholds.yaml"
-    )
+    assert (
+        "face_matching" not in data
+    ), "security.yaml لا يجب أن يحتوي face_matching — العتبة في thresholds.yaml"
 
 
 def test_no_hardcoded_decision_thresholds_in_services():

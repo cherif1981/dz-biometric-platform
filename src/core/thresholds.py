@@ -36,9 +36,13 @@ _ENV_OVERRIDES = {
 
 class Thresholds:
     # PAD thresholds لم تعد تُقرأ من هنا. مصدرها الوحيد: الإثبات الموقّع.
-    _PAD_FORBIDDEN = frozenset({
-        "antispoofing", "antispoofing_accept", "antispoofing_reject",
-    })
+    _PAD_FORBIDDEN = frozenset(
+        {
+            "antispoofing",
+            "antispoofing_accept",
+            "antispoofing_reject",
+        }
+    )
 
     def __getattribute__(self, name):
         if name in Thresholds._PAD_FORBIDDEN:

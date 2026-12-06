@@ -111,11 +111,11 @@ class OCRService:
             "review_reason": (
                 "low_confidence"
                 if conf < self.REVIEW_THRESHOLD
-                else "missing_nin"
-                if "nin" not in fields
-                else "no_text_detected"
-                if not items
-                else None
+                else (
+                    "missing_nin"
+                    if "nin" not in fields
+                    else "no_text_detected" if not items else None
+                )
             ),
             "items": items[:20],
         }

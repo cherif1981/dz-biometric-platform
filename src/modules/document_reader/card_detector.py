@@ -48,7 +48,7 @@ class CardDetector:
             ],
             dtype=np.float32,
         )
-        (tl, tr, br, bl) = rect
+        tl, tr, br, bl = rect
         W = int(max(np.linalg.norm(br - bl), np.linalg.norm(tr - tl)))
         H = int(max(np.linalg.norm(tr - br), np.linalg.norm(tl - bl)))
         dst = np.array([[0, 0], [W - 1, 0], [W - 1, H - 1], [0, H - 1]], dtype=np.float32)

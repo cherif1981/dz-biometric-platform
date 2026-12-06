@@ -12,9 +12,9 @@ def test_decision_engine_uses_yaml_thresholds():
     reset_cache()
     t = get_thresholds()
     de = DecisionEngine()
-    assert de.min_face_similarity == t.face_similarity, (
-        f"DecisionEngine.min_face_similarity={de.min_face_similarity} != YAML {t.face_similarity}"
-    )
+    assert (
+        de.min_face_similarity == t.face_similarity
+    ), f"DecisionEngine.min_face_similarity={de.min_face_similarity} != YAML {t.face_similarity}"
     assert de.min_liveness == t.liveness
     assert de.min_antispoof == t.antispoofing
     assert de.min_ocr_confidence == t.ocr_confidence

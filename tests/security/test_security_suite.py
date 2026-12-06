@@ -2,7 +2,12 @@
 Security tests for DZ Biometric Platform.
 """
 
-import pytest, os, sys, numpy as np, cv2
+import os
+import sys
+
+import cv2
+import numpy as np
+import pytest
 
 sys.path.insert(0, "/content/dz-fork")
 from fastapi.testclient import TestClient

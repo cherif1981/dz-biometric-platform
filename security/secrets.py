@@ -3,6 +3,7 @@
 Production: plug into HashiCorp Vault / AWS Secrets Manager / Azure Key Vault.
 This module is the ONLY place that reads os.environ for secrets.
 """
+
 import os
 from dataclasses import dataclass
 from typing import Optional
@@ -14,26 +15,31 @@ class SecretsError(Exception):
 
 @dataclass
 class AppSecrets:
-    app_env: str                    # dev | staging | prod
-    db_url: str                     # postgres://...
-    redis_url: str                  # redis://...
+    app_env: str  # dev | staging | prod
+    db_url: str  # postgres://...
+    redis_url: str  # redis://...
     jwt_secret: str
-    encryption_key_hex: str         # 32 bytes hex = 64 chars
-    audit_db_url: str               # separate DB for audit log
+    encryption_key_hex: str  # 32 bytes hex = 64 chars
+    audit_db_url: str  # separate DB for audit log
 
 
 class SecretsLoader:
     """Loads and validates secrets from environment. Never logs values."""
 
     REQUIRED = {
-        "APP_ENV", "DATABASE_URL", "REDIS_URL",
-        "JWT_SECRET", "ENCRYPTION_KEY_HEX", "AUDIT_DATABASE_URL",
+        "APP_ENV",
+        "DATABASE_URL",
+        "REDIS_URL",
+        "JWT_SECRET",
+        "ENCRYPTION_KEY_HEX",
+        "AUDIT_DATABASE_URL",
     }
 
     @classmethod
     def load(cls) -> AppSecrets:
         try:
             from dotenv import load_dotenv
+
             load_dotenv(".env", override=False)  # .env not in git
         except ImportError:
             pass

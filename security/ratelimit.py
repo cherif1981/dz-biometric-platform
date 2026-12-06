@@ -5,6 +5,7 @@ Design:
 - On any failure, fall back to a pipeline-based INCR+EXPIRE (good enough
   for dev/testing; production Redis Cluster should use the Lua path).
 """
+
 from typing import Optional
 
 
@@ -25,8 +26,7 @@ return {current, ttl}
 
 
 class RateLimiter:
-    def __init__(self, redis_client, limit: int, window_seconds: int,
-                 force_fallback: bool = False):
+    def __init__(self, redis_client, limit: int, window_seconds: int, force_fallback: bool = False):
         self.redis = redis_client
         self.limit = limit
         self.window = window_seconds

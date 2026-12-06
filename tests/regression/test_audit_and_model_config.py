@@ -1,4 +1,5 @@
 """Regression tests for audit fail-closed and model config integrity."""
+
 import os
 
 import pytest
@@ -13,7 +14,7 @@ def test_fin_raises_on_audit_failure():
     assert "AuditUnavailableError" in src, "AuditUnavailableError not defined"
     assert "raise AuditUnavailableError" in src, "_fin does not raise on audit failure"
     # ensure the old warning-only path is gone
-    assert "logger.warning(f\"audit: {e}\")" not in src
+    assert 'logger.warning(f"audit: {e}")' not in src
 
 
 def test_real_class_index_loaded_from_yaml():

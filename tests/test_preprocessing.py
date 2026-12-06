@@ -22,7 +22,7 @@ _MODEL_AVAILABLE = any(p and os.path.exists(p) for p in _MODEL_PATH_CANDIDATES)
 skipif_no_model = pytest.mark.skipif(
     not _MODEL_AVAILABLE,
     reason="ONNX model MiniFASNetV2.onnx unavailable "
-           "(set MODEL_PATH or download it; security.yml does download it)",
+    "(set MODEL_PATH or download it; security.yml does download it)",
 )
 
 
@@ -51,6 +51,7 @@ def test_white_not_accepted(session):
 
 def test_no_255_division():
     import inspect
+
     src = inspect.getsource(preprocess)
     assert "/ 255" not in src and "/255" not in src
 

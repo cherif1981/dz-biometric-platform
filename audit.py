@@ -1,4 +1,8 @@
-import os, json, hashlib, sqlite3, time
+import hashlib
+import json
+import os
+import sqlite3
+import time
 from typing import Optional
 
 AUDIT_DB = os.environ.get("AUDIT_DB", "/tmp/audit.db")
@@ -27,30 +31,44 @@ CREATE INDEX IF NOT EXISTS idx_audit_ts  ON audit_logs(ts);
 CREATE INDEX IF NOT EXISTS idx_audit_job ON audit_logs(job_id);
 """
 
+
 def _conn():
     c = sqlite3.connect(AUDIT_DB)
     c.executescript(SCHEMA)
     return c
 
+
 def _last_hash(conn):
-    row = conn.execute(
-        "SELECT row_hash FROM audit_logs ORDER BY id DESC LIMIT 1"
-    ).fetchone()
+    row = conn.execute("SELECT row_hash FROM audit_logs ORDER BY id DESC LIMIT 1").fetchone()
     return row[0] if row else "GENESIS"
 
-def _canonical(p):
-    return json.dumps(p, sort_keys=True, separators=(",",":")).encode()
 
-def append_event(event_type, *, job_id=None, nonce=None, decision=None,
-                 pad_score=None, receipt_hash=None, metadata=None) -> str:
+def _canonical(p):
+    return json.dumps(p, sort_keys=True, separators=(",", ":")).encode()
+
+
+def append_event(
+    event_type,
+    *,
+    job_id=None,
+    nonce=None,
+    decision=None,
+    pad_score=None,
+    receipt_hash=None,
+    metadata=None,
+) -> str:
     conn = _conn()
     try:
         prev = _last_hash(conn)
         ts = time.time()
         payload = {
-            "event_type": event_type, "job_id": job_id, "nonce": nonce,
-            "decision": decision, "pad_score": pad_score,
-            "receipt_hash": receipt_hash, "metadata": metadata or {},
+            "event_type": event_type,
+            "job_id": job_id,
+            "nonce": nonce,
+            "decision": decision,
+            "pad_score": pad_score,
+            "receipt_hash": receipt_hash,
+            "metadata": metadata or {},
             "ts": ts,
         }
         payload_hash = hashlib.sha256(_canonical(payload)).hexdigest()
@@ -60,33 +78,47 @@ def append_event(event_type, *, job_id=None, nonce=None, decision=None,
                (ts, event_type, job_id, nonce, decision, pad_score,
                 receipt_hash, metadata, prev_hash, row_hash)
                VALUES (?,?,?,?,?,?,?,?,?,?)""",
-            (ts, event_type, job_id, nonce, decision, pad_score,
-             receipt_hash, json.dumps(metadata or {}), prev, row_hash)
+            (
+                ts,
+                event_type,
+                job_id,
+                nonce,
+                decision,
+                pad_score,
+                receipt_hash,
+                json.dumps(metadata or {}),
+                prev,
+                row_hash,
+            ),
         )
         conn.commit()
         return row_hash
     finally:
         conn.close()
 
+
 def verify_chain() -> dict:
     conn = _conn()
     try:
-        rows = conn.execute(
-            """SELECT id, ts, event_type, job_id, nonce, decision, pad_score,
+        rows = conn.execute("""SELECT id, ts, event_type, job_id, nonce, decision, pad_score,
                       receipt_hash, metadata, prev_hash, row_hash
-               FROM audit_logs ORDER BY id ASC"""
-        ).fetchall()
+               FROM audit_logs ORDER BY id ASC""").fetchall()
     finally:
         conn.close()
 
     prev = "GENESIS"
-    for (rid, ts, et, jid, nonce, dec, ps, rh, meta, stored_prev, stored_hash) in rows:
+    for rid, ts, et, jid, nonce, dec, ps, rh, meta, stored_prev, stored_hash in rows:
         if stored_prev != prev:
             return {"ok": False, "broken_at": rid, "reason": "prev_hash mismatch"}
         payload = {
-            "event_type": et, "job_id": jid, "nonce": nonce,
-            "decision": dec, "pad_score": ps, "receipt_hash": rh,
-            "metadata": json.loads(meta) if meta else {}, "ts": ts,
+            "event_type": et,
+            "job_id": jid,
+            "nonce": nonce,
+            "decision": dec,
+            "pad_score": ps,
+            "receipt_hash": rh,
+            "metadata": json.loads(meta) if meta else {},
+            "ts": ts,
         }
         payload_hash = hashlib.sha256(_canonical(payload)).hexdigest()
         expected = hashlib.sha256((prev + payload_hash).encode()).hexdigest()
@@ -95,6 +127,7 @@ def verify_chain() -> dict:
         prev = stored_hash
 
     return {"ok": True, "records": len(rows), "head": prev}
+
 
 def count() -> int:
     conn = _conn()

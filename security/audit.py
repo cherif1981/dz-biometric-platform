@@ -3,13 +3,14 @@
 FIX: ":memory:" in SQLite creates a NEW database per connection. We
 translate it to a unique temp file so schema persists across connections.
 """
+
 import hashlib
 import json
 import os
 import sqlite3
 import tempfile
 from contextlib import contextmanager
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -70,9 +71,7 @@ class AuditLog:
     def _init_db(self):
         with self._conn() as c:
             c.executescript(SCHEMA)
-            row = c.execute(
-                "SELECT row_hash FROM audit_events ORDER BY id DESC LIMIT 1"
-            ).fetchone()
+            row = c.execute("SELECT row_hash FROM audit_events ORDER BY id DESC LIMIT 1").fetchone()
             if row:
                 self._last_hash = row[0]
 
@@ -87,21 +86,24 @@ class AuditLog:
 
     def record(self, event: AuditEvent) -> int:
         ts = datetime.now(timezone.utc).isoformat()
-        payload = json.dumps(
-            {"ts": ts, **asdict(event)}, sort_keys=True, ensure_ascii=False
-        )
-        row_hash = hashlib.sha256(
-            (self._last_hash + payload).encode()
-        ).hexdigest()
+        payload = json.dumps({"ts": ts, **asdict(event)}, sort_keys=True, ensure_ascii=False)
+        row_hash = hashlib.sha256((self._last_hash + payload).encode()).hexdigest()
         with self._conn() as c:
             cur = c.execute(
                 "INSERT INTO audit_events "
                 "(ts, event_type, actor_id, subject_id, outcome, "
                 " metadata_json, prev_hash, row_hash) "
                 "VALUES (?,?,?,?,?,?,?,?)",
-                (ts, event.event_type, event.actor_id, event.subject_id,
-                 event.outcome, json.dumps(event.metadata, ensure_ascii=False),
-                 self._last_hash, row_hash),
+                (
+                    ts,
+                    event.event_type,
+                    event.actor_id,
+                    event.subject_id,
+                    event.outcome,
+                    json.dumps(event.metadata, ensure_ascii=False),
+                    self._last_hash,
+                    row_hash,
+                ),
             )
             new_id = cur.lastrowid
         self._last_hash = row_hash
@@ -117,11 +119,18 @@ class AuditLog:
         for ts, et, ac, su, oc, mj, ph, rh in rows:
             if ph != expected_prev:
                 return False
-            payload = json.dumps({
-                "ts": ts, "event_type": et, "actor_id": ac,
-                "subject_id": su, "outcome": oc,
-                "metadata": json.loads(mj),
-            }, sort_keys=True, ensure_ascii=False)
+            payload = json.dumps(
+                {
+                    "ts": ts,
+                    "event_type": et,
+                    "actor_id": ac,
+                    "subject_id": su,
+                    "outcome": oc,
+                    "metadata": json.loads(mj),
+                },
+                sort_keys=True,
+                ensure_ascii=False,
+            )
             calc = hashlib.sha256((expected_prev + payload).encode()).hexdigest()
             if calc != rh:
                 return False

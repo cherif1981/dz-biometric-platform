@@ -1,4 +1,5 @@
 """Adapter to unify anti-spoofing service outputs."""
+
 from typing import Any, Dict
 
 

@@ -1,10 +1,14 @@
 """ONNX liveness checker — anti-spoof-mn3 (OpenVINO).
 Preprocessing: RGB, [0,255] → resize → /255 → (x-0.5)/0.5 = [-1,1].
 """
+
 from __future__ import annotations
-import base64, io
+
+import base64
+import io
 from pathlib import Path
 from typing import Optional
+
 import numpy as np
 from PIL import Image
 
@@ -16,6 +20,7 @@ def _get_session(weights_path: Optional[str] = None):
     global _session
     if _session is None:
         import onnxruntime as ort
+
         path = weights_path or str(DEFAULT_WEIGHTS)
         if not Path(path).exists():
             raise FileNotFoundError(f"PAD weights missing: {path}")
@@ -41,6 +46,7 @@ def _decode(x) -> Image.Image:
 def predict_liveness(image, weights_path: Optional[str] = None) -> float:
     """0..1 — أعلى = أكثر حيوية. preprocessing: pm1 ([-1,1])."""
     import cv2
+
     session = _get_session(weights_path)
     inp = session.get_inputs()[0]
     h_in, w_in = int(inp.shape[2]), int(inp.shape[3])

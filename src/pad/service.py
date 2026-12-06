@@ -1,14 +1,25 @@
 from __future__ import annotations
 
+import os
+
+MINIFASNET_ONNX = os.environ.get(
+    "MINIFASNET_ONNX_PATH",
+    "models/minifasnet.onnx",
+)
+
 import base64
 import hashlib
 import hmac
 import json
-import os
 import time
 from pathlib import Path
 
 import numpy as np
+
+try:
+    import onnxruntime as ort
+except ImportError:  # onnxruntime غير مثبت — يُلتقط عند الاستخدام
+    ort = None
 
 from .contract import Decision, PADInput, PADPort, PADResult, PADState
 from .preprocess import PREPROCESS_VERSION, preprocess_bgr
@@ -28,8 +39,9 @@ def _canonical(o: dict) -> bytes:
 
 class _Impl:
     def __init__(self):
-        self._model_path = Path(os.environ.get(
-            "PAD_MODEL_PATH", "anti_spoof/models/MiniFASNetV2.onnx"))
+        self._model_path = Path(
+            os.environ.get("PAD_MODEL_PATH", "anti_spoof/models/MiniFASNetV2.onnx")
+        )
         self._att_dir = Path(os.environ.get("PAD_ATTEST_DIR", "anti_spoof/attestation"))
         self._session = None
         self._input_name = None
@@ -42,7 +54,8 @@ class _Impl:
                 import onnxruntime as ort
 
                 self._session = ort.InferenceSession(
-                    str(self._model_path), providers=["CPUExecutionProvider"])
+                    str(self._model_path), providers=["CPUExecutionProvider"]
+                )
                 self._input_name = self._session.get_inputs()[0].name
                 self._model_sha_prefix = _sha256_file(self._model_path)[:16]
             except Exception as e:
@@ -151,6 +164,7 @@ def get_pad_service() -> PADPort:
 
 _session = None
 
+
 def _get_session():
     global _session
     if _session is None:
@@ -160,9 +174,11 @@ def _get_session():
         )
     return _session
 
+
 def predict_liveness(image_bgr: np.ndarray) -> float:
     """يرجع احتمال أن الوجه حي (0..1)."""
     import cv2
+
     inp = _get_session().get_inputs()[0]
     h, w = int(inp.shape[2]), int(inp.shape[3])
     arr = cv2.resize(image_bgr, (w, h)).astype(np.float32) / 255.0

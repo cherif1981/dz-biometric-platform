@@ -29,6 +29,7 @@ import pytest
 
 try:
     import numpy as np
+
     _HAS_NUMPY = True
 except ImportError:
     np = None
@@ -36,6 +37,7 @@ except ImportError:
 
 try:
     import cv2
+
     _HAS_CV2 = True
 except ImportError:
     cv2 = None
@@ -55,10 +57,10 @@ requires_numpy = pytest.mark.skipif(
 def _has_sqlalchemy() -> bool:
     try:
         import sqlalchemy  # noqa: F401
+
         return True
     except ImportError:
         return False
-
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -159,7 +161,7 @@ def _seed_test_data(_create_schema):
 
         # passlib missing / hashing unavailable — skip seeding
 
-        print(f'[seed] skipped: {_e}')
+        print(f"[seed] skipped: {_e}")
 
         yield
 
@@ -229,7 +231,7 @@ def real_face_bytes() -> bytes:
 @pytest.fixture(scope="session")
 def blank_image_bytes() -> bytes:
     if not (_HAS_CV2 and _HAS_NUMPY):
-        pytest.skip('opencv-python-headless and numpy are required')
+        pytest.skip("opencv-python-headless and numpy are required")
     img = np.full((300, 300, 3), 200, dtype=np.uint8)
     ok, buf = cv2.imencode(".jpg", img)
     assert ok

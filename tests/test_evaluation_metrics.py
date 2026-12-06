@@ -62,9 +62,9 @@ def test_roc_points_monotonic_far():
     roc = roc_points(scores, steps=10)
     fars = [p["FAR"] for p in roc]
     # Thresholds from hi to lo → FAR must be non-decreasing
-    assert all(fars[i] <= fars[i + 1] + 1e-9 for i in range(len(fars) - 1)), (
-        f"FAR not monotonic increasing: {fars}"
-    )
+    assert all(
+        fars[i] <= fars[i + 1] + 1e-9 for i in range(len(fars) - 1)
+    ), f"FAR not monotonic increasing: {fars}"
     # Endpoints: first point = strictest (FAR=0), last = loosest (FAR=1)
     assert fars[0] == pytest.approx(0.0)
     assert fars[-1] == pytest.approx(1.0)

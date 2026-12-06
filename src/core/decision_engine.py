@@ -28,7 +28,8 @@ class DecisionEngine:
         policy,
     ) -> DecisionResult:
         pad = get_pad_service().evaluate(
-            PADInput(image_bgr=image_bgr, request_id=request_id, source=source))
+            PADInput(image_bgr=image_bgr, request_id=request_id, source=source)
+        )
 
         # REJECT من PAD يوقف كل شيء
         if pad.decision == PADDecision.REJECT:

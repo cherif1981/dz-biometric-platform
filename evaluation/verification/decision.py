@@ -1,4 +1,5 @@
 """Decision gate: OCR success is NOT a validity signal."""
+
 from enum import Enum
 
 

@@ -1,8 +1,13 @@
 """ICAO 9303 MRZ validation."""
+
+
 def _cv(c):
-    if c == "<": return 0
-    if "0" <= c <= "9": return ord(c) - ord("0")
-    if "A" <= c <= "Z": return ord(c) - ord("A") + 10
+    if c == "<":
+        return 0
+    if "0" <= c <= "9":
+        return ord(c) - ord("0")
+    if "A" <= c <= "Z":
+        return ord(c) - ord("A") + 10
     return -1
 
 
@@ -20,8 +25,14 @@ def validate_td1(line1, line2, line3):
     dob_chk = line2[6]
     exp = line2[8:14]
     exp_chk = line2[14]
-    composite = (line1[5:30] + dob + str(mrz_check_digit(dob))
-                 + exp + str(mrz_check_digit(exp)) + line2[18:29])
+    composite = (
+        line1[5:30]
+        + dob
+        + str(mrz_check_digit(dob))
+        + exp
+        + str(mrz_check_digit(exp))
+        + line2[18:29]
+    )
     comp_chk = line2[29]
     return {
         "format_ok": True,
@@ -35,5 +46,4 @@ def validate_td1(line1, line2, line3):
 def all_checks_pass(r):
     if not r.get("format_ok"):
         return False
-    return all(r.get(k, False) for k in
-               ["doc_number_ok", "dob_ok", "expiry_ok", "composite_ok"])
+    return all(r.get(k, False) for k in ["doc_number_ok", "dob_ok", "expiry_ok", "composite_ok"])

@@ -5,6 +5,7 @@ causes output collapse to p[2] ~ 0.99 for ALL inputs.
 
 Class order: [print, live, replay] -> liveness = p[1].
 """
+
 import cv2
 import numpy as np
 

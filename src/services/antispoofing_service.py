@@ -8,8 +8,8 @@ import numpy as np
 import onnxruntime as ort
 
 # -- Security policy: do not weaken without documented scientific validation --
-FORCE_REVIEW = os.getenv('FORCE_REVIEW', 'true').lower() == 'true'
-MODEL_VERIFIED = os.getenv('MODEL_VERIFIED', 'false').lower() == 'true'
+FORCE_REVIEW = os.getenv("FORCE_REVIEW", "true").lower() == "true"
+MODEL_VERIFIED = os.getenv("MODEL_VERIFIED", "false").lower() == "true"
 
 
 try:
@@ -20,10 +20,13 @@ except Exception:
 MODEL_URLS = [
     "https://github.com/yakhyo/face-anti-spoofing/releases/download/weights/MiniFASNetV2.onnx",
 ]
+
+
 # Portable model path: env var > Colab default > cwd fallback.
 # This lets CI and local tests point to a model wherever it's convenient.
 def _resolve_model_path() -> str:
     import os as _os
+
     env = _os.environ.get("MODEL_PATH")
     if env:
         return env
@@ -38,12 +41,15 @@ YUNET_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection
 YUNET_PATH = "/content/models/face_detection_yunet_2023mar.onnx"
 INPUT_SIZE = (80, 80)
 SCALE = 2.7
+
+
 # real_class_index is loaded from config/security.yaml (single source of truth).
 # No hardcoded default: if the config is missing or malformed, we refuse to start.
 def _load_real_class_index() -> int:
     import pathlib
 
     import yaml
+
     yaml_p = pathlib.Path("/content/dz-biometric-platform/config/security.yaml")
     if not yaml_p.exists():
         raise RuntimeError(
@@ -52,10 +58,9 @@ def _load_real_class_index() -> int:
     cfg = yaml.safe_load(yaml_p.read_text(encoding="utf-8")) or {}
     idx = (cfg.get("antispoofing", {}).get("model", {}) or {}).get("real_class_index")
     if idx is None:
-        raise RuntimeError(
-            "real_class_index missing in security.yaml; refusing to start"
-        )
+        raise RuntimeError("real_class_index missing in security.yaml; refusing to start")
     return int(idx)
+
 
 # ── عتبات القرار (اضبطها حسب بياناتك) ──
 # ما بينهما => مراجعة يدوية
@@ -167,14 +172,16 @@ def _verify_model_integrity(model_path: str) -> None:
             f"تلاعب بنموذج مكافحة الانتحال! متوقع: {expected[:16]}..., حصلنا: {actual[:16]}..."
         )
 
+
 from enum import Enum
 
 
 class PADState(str, Enum):
-    VERIFIED    = "VERIFIED"
-    LOADED      = "LOADED"
-    HEURISTIC   = "HEURISTIC"
+    VERIFIED = "VERIFIED"
+    LOADED = "LOADED"
+    HEURISTIC = "HEURISTIC"
     UNAVAILABLE = "UNAVAILABLE"
+
 
 class AntiSpoofingService:
     def __init__(
@@ -189,9 +196,9 @@ class AntiSpoofingService:
                 threshold_reject = t.antispoofing_reject
             if threshold_accept is None:
                 threshold_accept = t.antispoofing_accept
-        assert 0 < threshold_reject < threshold_accept < 1, (
-            f"يجب أن يكون 0 < reject < accept < 1 (حصلنا {threshold_reject}, {threshold_accept})"
-        )
+        assert (
+            0 < threshold_reject < threshold_accept < 1
+        ), f"يجب أن يكون 0 < reject < accept < 1 (حصلنا {threshold_reject}, {threshold_accept})"
         self.threshold_reject = float(threshold_reject)
         self.threshold_accept = float(threshold_accept)
         _download(MODEL_URLS[0], MODEL_PATH, 100_000)
@@ -288,20 +295,27 @@ AntiSpoofing = AntiSpoofingService
 # -- Safety net: enforce FORCE_REVIEW on AntiSpoofingService public methods --
 def _install_antispoof_guard(cls):
     import functools
+
     for name in list(vars(cls).keys()):
         if name.startswith("_"):
             continue
         attr = getattr(cls, name)
         if not callable(attr):
             continue
+
         @functools.wraps(attr)
         def wrapper(self, *a, __orig=attr, **kw):
             r = __orig(self, *a, **kw)
-            if isinstance(r, dict) and r.get("decision") == "ACCEPT" \
-                    and (FORCE_REVIEW or not MODEL_VERIFIED):
+            if (
+                isinstance(r, dict)
+                and r.get("decision") == "ACCEPT"
+                and (FORCE_REVIEW or not MODEL_VERIFIED)
+            ):
                 r = {**r, "decision": "FORCE_REVIEW"}
             return r
+
         setattr(cls, name, wrapper)
+
 
 _install_antispoof_guard(AntiSpoofingService)
 print("[guard] installed on AntiSpoofingService public methods")

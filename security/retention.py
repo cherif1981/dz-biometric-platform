@@ -3,6 +3,7 @@
 FIX: Fernet requires 32-byte base64-urlsafe key (44 chars).
 We accept hex (64 chars) and encode internally.
 """
+
 import base64
 import os
 import time
@@ -15,8 +16,8 @@ from cryptography.fernet import Fernet, InvalidToken
 
 @dataclass
 class RetentionPolicy:
-    raw_image_ttl: int = 300           # 5 min
-    temp_file_ttl: int = 3600          # 1 hour
+    raw_image_ttl: int = 300  # 5 min
+    temp_file_ttl: int = 3600  # 1 hour
     audit_retention_days: int = 365
 
 
@@ -86,5 +87,4 @@ class SecureStorage:
 
 
 def audit_retention_cutoff(policy: RetentionPolicy) -> str:
-    return (datetime.now(timezone.utc) -
-            timedelta(days=policy.audit_retention_days)).isoformat()
+    return (datetime.now(timezone.utc) - timedelta(days=policy.audit_retention_days)).isoformat()
