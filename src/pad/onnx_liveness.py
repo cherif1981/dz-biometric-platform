@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 import numpy as np
+import onnxruntime as ort
 from PIL import Image
 
 _session = None
@@ -19,8 +20,6 @@ DEFAULT_WEIGHTS = Path(__file__).parent.parent.parent / "weights" / "anti-spoof-
 def _get_session(weights_path: Optional[str] = None):
     global _session
     if _session is None:
-        import onnxruntime as ort
-
         path = weights_path or str(DEFAULT_WEIGHTS)
         if not Path(path).exists():
             raise FileNotFoundError(f"PAD weights missing: {path}")
