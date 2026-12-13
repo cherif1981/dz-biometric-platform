@@ -193,6 +193,6 @@ def test_audit_append_only_triggers(svc):
 
 
 def test_illegal_transition_blocked(svc):
-    s = svc["svc"].Session(job_id="x", nonce="y")
+    s = svc["svc"].Session("x", "y")
     with pytest.raises(svc["svc"].StateErr):
         s.transition(svc["svc"].PADState.ACCEPTED)

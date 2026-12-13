@@ -1,9 +1,24 @@
+"""Antispoofing tests.
+
+PAD thresholds are owned by the PAD service and YAML, NOT by Thresholds.
+Reading YAML directly here avoids the forbidden Thresholds.antispoofing_* API.
+"""
 import os
+from pathlib import Path
 
 import pytest
+import yaml
 
-from src.core.thresholds import get_thresholds, reset_cache
+from src.core.thresholds import reset_cache
 from src.services.antispoofing_service import AntiSpoofingService
+
+
+def _pad_thresholds():
+    """Read PAD thresholds from YAML (not from Thresholds)."""
+    path = Path(os.getenv("THRESHOLDS_PATH", "config/thresholds.yaml"))
+    with path.open(encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    return float(data["antispoofing_reject"]), float(data["antispoofing_accept"])
 
 
 def test_real_face_is_accepted_or_reviewed(antispoof_service, real_face_bytes):
@@ -27,10 +42,9 @@ def test_blank_image_is_rejected(antispoof_service, blank_image_bytes):
 
 
 def test_custom_thresholds_are_used_not_module_constants(real_face_bytes):
-    """يمنع عودة علة shadowing: العتبات المخصصة يجب أن تُطبَّق."""
+    """Prevent regression of shadowing bug: custom thresholds must apply."""
     svc = AntiSpoofingService(threshold_reject=0.01, threshold_accept=0.999)
     r = svc.check(real_face_bytes)
-    # بما أن درجة لينا ~0.99، يجب أن تقع في REVIEW مع العتبة 0.999
     assert r["decision"] == "REVIEW", f"custom thresholds ignored: {r}"
 
 
@@ -41,14 +55,11 @@ def test_invalid_thresholds_raise():
 
 def test_three_decision_bands_are_consistent(antispoof_service, real_face_bytes):
     reset_cache()
-    t = get_thresholds()
-    THRESHOLD_REJECT = t.antispoofing_reject
-    THRESHOLD_ACCEPT = t.antispoofing_accept
+    reject_th, accept_th = _pad_thresholds()
     score = antispoof_service.check(real_face_bytes)["antispoofing_score"]
-    if score < THRESHOLD_REJECT:
+    if score < reject_th:
         expected = "REJECT"
-    elif score >= THRESHOLD_ACCEPT:
-        # After PR #1, FORCE_REVIEW policy overrides ACCEPT for unverified models
+    elif score >= accept_th:
         force_review = os.environ.get("FORCE_REVIEW", "true").lower() == "true"
         model_verified = os.environ.get("MODEL_VERIFIED", "false").lower() == "true"
         expected = "ACCEPT" if (model_verified and not force_review) else "FORCE_REVIEW"

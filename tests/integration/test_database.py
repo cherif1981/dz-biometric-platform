@@ -24,7 +24,7 @@ class TestAuditDB:
         assert db is not None
 
     def test_stats_endpoint(self, client, auth_headers):
-        r = client.get("/api/v1/logs", headers=auth_headers)
+        r = client.get("/api/v1/audit/logs", headers=auth_headers)
         assert r.status_code == 200
         data = r.json()
         assert "items" in data and "limit" in data  # API changed: stats→list shape
@@ -32,7 +32,7 @@ class TestAuditDB:
     # by_status check removed: /api/v1/logs returns {items, limit}
 
     def test_recent_endpoint(self, client, auth_headers):
-        r = client.get("/api/v1/logs?limit=5", headers=auth_headers)
+        r = client.get("/api/v1/audit/logs?limit=5", headers=auth_headers)
         assert r.status_code == 200
         data = r.json()
         assert "items" in data

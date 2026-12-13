@@ -7,7 +7,7 @@ from jose import jwt
 from src.core.config import settings
 from src.main import app
 
-AUTH_BASE = "/api/v1"
+AUTH_BASE = "/api/v1/auth"
 
 
 @pytest.mark.asyncio

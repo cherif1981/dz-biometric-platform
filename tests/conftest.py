@@ -247,7 +247,7 @@ def corrupt_bytes() -> bytes:
 def antispoof_service():
     from src.services.antispoofing_service import AntiSpoofingService
 
-    return AntiSpoofingService()
+    return AntiSpoofingService(threshold_reject=0.45, threshold_accept=0.6)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -276,7 +276,7 @@ def auth_headers(client):
         {"data": {"username": "testuser", "password": "SecurePass123!"}},
         {"data": {"username": "testuser", "password": "SecurePass123!", "grant_type": "password"}},
     ):
-        r = client.post("/api/v1/login", **kwargs)
+        r = client.post("/api/v1/auth/login", **kwargs)
         if r.status_code == 200:
             body = r.json()
             token = body.get("access_token") or body.get("token")
