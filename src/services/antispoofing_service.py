@@ -71,7 +71,9 @@ def _download(url, path, min_bytes=1024):
     if os.path.exists(path) and os.path.getsize(path) > min_bytes:
         return
     print("Downloading:", url)
-    urllib.request.urlretrieve(url, path)
+    if not url.startswith("https://"):
+        raise ValueError(f"Refusing non-HTTPS URL: {url!r}")
+    urllib.request.urlretrieve(url, path)  # nosec B310 - HTTPS-only, validated above
     print("OK:", path, os.path.getsize(path), "bytes")
 
 

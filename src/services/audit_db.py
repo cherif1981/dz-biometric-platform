@@ -1,9 +1,14 @@
 import json
+import os
 import sqlite3
+import tempfile
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
-DB_PATH = "/tmp/dz_biometric.db"
+DB_PATH = os.getenv(
+    "AUDIT_DB_PATH",
+    os.path.join(tempfile.gettempdir(), "dz_biometric.db"),
+)
 
 
 @dataclass
