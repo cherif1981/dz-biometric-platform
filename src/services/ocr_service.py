@@ -114,7 +114,9 @@ class OCRService:
                 else (
                     "missing_nin"
                     if "nin" not in fields
-                    else "no_text_detected" if not items else None
+                    else "no_text_detected"
+                    if not items
+                    else None
                 )
             ),
             "items": items[:20],
