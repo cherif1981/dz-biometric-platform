@@ -1,0 +1,4 @@
+# Force NumPy 1.x globally — opencv 4.6.0.66 is compiled against NumPy 1.x ABI
+# (0x1000009). NumPy 2.x (0x2000000) breaks cv2 import.
+numpy==1.26.4
+opencv-python-headless==4.6.0.66
