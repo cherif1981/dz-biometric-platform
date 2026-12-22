@@ -1,6 +1,7 @@
 """مكافحة الانتحال - MiniFASNet (ONNX) + سياسة قرار ثلاثية."""
 
 import os
+import pathlib
 import urllib.request
 
 import cv2
@@ -103,39 +104,61 @@ class YuNetDetector:
     name = "YuNet"
 
     def __init__(self):
-        _download(YUNET_URL, YUNET_PATH, 100_000)
+        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        self.cascade = cv2.CascadeClassifier(cascade_path)
+        if self.cascade.empty():
+            raise RuntimeError("OpenCV Haar face cascade unavailable")
         if hasattr(cv2, "FaceDetectorYN_create"):
-            self.model = cv2.FaceDetectorYN_create(
-                YUNET_PATH,
-                "",
-                (320, 320),
-                score_threshold=0.6,
-                nms_threshold=0.3,
-                top_k=5000,
-            )
-            self.mode = "FaceDetectorYN"
+            try:
+                _download(YUNET_URL, YUNET_PATH, 100_000)
+                self.model = cv2.FaceDetectorYN_create(
+                    YUNET_PATH,
+                    "",
+                    (320, 320),
+                    score_threshold=0.6,
+                    nms_threshold=0.3,
+                    top_k=5000,
+                )
+                self.mode = "FaceDetectorYN"
+            except Exception:
+                self.model = None
+                self.mode = "haar"
         else:
-            self.net = cv2.dnn.readNetFromONNX(YUNET_PATH)
-            self.mode = "dnn_raw"
+            self.model = None
+            self.mode = "haar"
+        if self.mode == "haar":
+            cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+            self.cascade = cv2.CascadeClassifier(cascade_path)
+            if self.cascade.empty():
+                raise RuntimeError("OpenCV Haar face cascade unavailable")
 
     def detect(self, img):
         h, w = img.shape[:2]
         if self.mode == "FaceDetectorYN":
-            self.model.setInputSize((w, h))
-            _, faces = self.model.detect(img)
-            if faces is None:
-                return []
-            return [(int(f[0]), int(f[1]), int(f[0] + f[2]), int(f[1] + f[3])) for f in faces]
-        blob = cv2.dnn.blobFromImage(img, 1 / 255.0, (w, h), swapRB=False, crop=False)
-        self.net.setInput(blob)
-        out = self.net.forward()[0]
-        bboxes = []
-        for row in out:
-            if float(row[14]) < 0.6:
-                continue
-            x, y, bw, bh = row[0] * w, row[1] * h, row[2] * w, row[3] * h
-            bboxes.append((int(x), int(y), int(x + bw), int(y + bh)))
-        return bboxes
+            try:
+                self.model.setInputSize((w, h))
+                _, faces = self.model.detect(img)
+                if faces is None:
+                    return []
+                return [(int(f[0]), int(f[1]), int(f[0] + f[2]), int(f[1] + f[3])) for f in faces]
+            except Exception:
+                # Fall back to Haar when YuNet cannot be executed by this
+                # OpenCV build, rather than returning a false "no face".
+                self.mode = "haar"
+        if self.mode == "haar":
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            detected = self.cascade.detectMultiScale(
+                gray,
+                scaleFactor=1.1,
+                minNeighbors=4,
+                minSize=(24, 24),
+            )
+            if len(detected):
+                return [
+                    (int(x), int(y), int(x + bw), int(y + bh))
+                    for x, y, bw, bh in detected
+                ]
+            return []
 
 
 def _verify_model_integrity(model_path: str) -> None:

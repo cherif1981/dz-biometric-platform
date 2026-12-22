@@ -70,6 +70,13 @@ class Thresholds:
         self.ocr_confidence = float(data["ocr_confidence"])
 
         # Cross-validation: three-way policy must satisfy reject < accept
+        reject = float(data["antispoofing_reject"])
+        accept = float(data["antispoofing_accept"])
+        if reject >= accept:
+            raise ValueError(
+                f"thresholds.yaml: antispoofing_reject ({reject}) "
+                f"must be lower than antispoofing_accept ({accept})"
+            )
 
 
 @lru_cache(maxsize=1)
