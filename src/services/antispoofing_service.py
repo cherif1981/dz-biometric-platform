@@ -50,7 +50,7 @@ def _load_real_class_index() -> int:
 
     import yaml
 
-    yaml_p = pathlib.Path("/content/dz-biometric-platform/config/security.yaml")
+    yaml_p = (pathlib.Path(__file__).resolve().parents[2] / "config" / "security.yaml")
     if not yaml_p.exists():
         raise RuntimeError(
             "security.yaml missing: cannot determine real_class_index; refusing to start"
@@ -148,7 +148,7 @@ def _verify_model_integrity(model_path: str) -> None:
 
     import yaml
 
-    yaml_p = pathlib.Path("/content/dz-biometric-platform/config/security.yaml")
+    yaml_p = (pathlib.Path(__file__).resolve().parents[2] / "config" / "security.yaml")
     if not yaml_p.exists():
         raise RuntimeError(
             "security.yaml missing: cannot verify model integrity; refusing to load model"
