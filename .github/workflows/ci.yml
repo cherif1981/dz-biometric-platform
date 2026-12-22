@@ -69,5 +69,8 @@ print('OK')
       - name: Security scan
         run: bandit -r src/ -ll -x tests/
 
+      - name: Install zbar (for pyzbar)
+        run: sudo apt-get update && sudo apt-get install -y libzbar0
+
       - name: Test
         run: pytest -v
