@@ -30,7 +30,7 @@ def _resolve_model_path() -> str:
     env = _os.environ.get("MODEL_PATH")
     if env:
         return env
-    colab = "/content/models/MiniFASNetV2.onnx"
+    colab = str(pathlib.Path(__file__).resolve().parents[2] / "models" / "MiniFASNetV2.onnx")
     if _os.path.isdir(_os.path.dirname(colab)):
         return colab
     return _os.path.abspath("MiniFASNetV2.onnx")
@@ -38,7 +38,7 @@ def _resolve_model_path() -> str:
 
 MODEL_PATH = _resolve_model_path()
 YUNET_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
-YUNET_PATH = "/content/models/face_detection_yunet_2023mar.onnx"
+YUNET_PATH = str(pathlib.Path(__file__).resolve().parents[2] / "models" / "face_detection_yunet_2023mar.onnx")
 INPUT_SIZE = (80, 80)
 SCALE = 2.7
 
