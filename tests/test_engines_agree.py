@@ -33,8 +33,8 @@ def test_decision_engine_uses_yaml_thresholds():
 
 def test_verification_engine_uses_yaml_thresholds():
     """VerificationEngine thresholds must come from the same YAML as DecisionEngine."""
-    from src.services.verification_service import VerificationEngine
     from src.pad.service import get_pad_service
+    from src.services.verification_service import VerificationEngine
 
     reset_cache()
     t = get_thresholds()

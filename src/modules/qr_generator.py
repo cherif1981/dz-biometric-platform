@@ -1,7 +1,11 @@
 """وحدة توليد رموز QR موقّعة رقمياً."""
-import qrcode, json, base64
-from cryptography.hazmat.primitives.asymmetric import ec
+
+import base64
+import json
+
+import qrcode
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 
 
 def generate_secure_qr(identity_data: dict, pem_private: bytes,

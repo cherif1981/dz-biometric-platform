@@ -1,5 +1,6 @@
 """Thresholds unification: PAD thresholds are owned by the PAD service."""
 import pytest
+
 from src.core.thresholds import get_thresholds, reset_cache
 from src.pad.service import get_pad_service
 
