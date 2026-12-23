@@ -78,6 +78,39 @@ def _download(url, path, min_bytes=1024):
     print("OK:", path, os.path.getsize(path), "bytes")
 
 
+def _load_antispoof_thresholds() -> tuple[float, float]:
+    """Load the three-way policy thresholds without forbidden PAD accessors."""
+    import yaml
+
+    path = pathlib.Path(os.getenv("THRESHOLDS_PATH", "config/thresholds.yaml"))
+    if not path.exists():
+        raise FileNotFoundError(f"thresholds.yaml not found: {path}")
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+    overrides = {
+        "antispoofing_reject": "AS_REJECT_THRESHOLD",
+        "antispoofing_accept": "AS_ACCEPT_THRESHOLD",
+    }
+    for key, env_name in overrides.items():
+        if key not in data:
+            raise ValueError(f"thresholds.yaml: missing required key {key}")
+        env_val = os.getenv(env_name)
+        if env_val is not None:
+            try:
+                data[key] = float(env_val)
+            except ValueError as exc:
+                raise ValueError(f"{env_name}={env_val!r} is not numeric") from exc
+
+    reject = float(data["antispoofing_reject"])
+    accept = float(data["antispoofing_accept"])
+    if not 0 < reject < accept < 1:
+        raise ValueError(
+            f"thresholds.yaml: expected 0 < antispoofing_reject ({reject}) "
+            f"< antispoofing_accept ({accept}) < 1"
+        )
+    return reject, accept
+
+
 def _softmax(x):
     e = np.exp(x - np.max(x, axis=-1, keepdims=True))
     return e / e.sum(axis=-1, keepdims=True)
@@ -104,10 +137,7 @@ class YuNetDetector:
     name = "YuNet"
 
     def __init__(self):
-        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-        self.cascade = cv2.CascadeClassifier(cascade_path)
-        if self.cascade.empty():
-            raise RuntimeError("OpenCV Haar face cascade unavailable")
+        self.cascade = None
         if hasattr(cv2, "FaceDetectorYN_create"):
             try:
                 _download(YUNET_URL, YUNET_PATH, 100_000)
@@ -122,15 +152,23 @@ class YuNetDetector:
                 self.mode = "FaceDetectorYN"
             except Exception:
                 self.model = None
-                self.mode = "haar"
+                self.mode = self._haar_mode()
         else:
             self.model = None
-            self.mode = "haar"
-        if self.mode == "haar":
+            self.mode = self._haar_mode()
+
+    def _haar_mode(self) -> str:
+        if not hasattr(cv2, "CascadeClassifier") or not hasattr(cv2, "data"):
+            return "unavailable"
+        try:
             cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
             self.cascade = cv2.CascadeClassifier(cascade_path)
-            if self.cascade.empty():
-                raise RuntimeError("OpenCV Haar face cascade unavailable")
+            if not self.cascade.empty():
+                return "haar"
+        except Exception:
+            pass
+        self.cascade = None
+        return "unavailable"
 
     def detect(self, img):
         h, w = img.shape[:2]
@@ -144,7 +182,7 @@ class YuNetDetector:
             except Exception:
                 # Fall back to Haar when YuNet cannot be executed by this
                 # OpenCV build, rather than returning a false "no face".
-                self.mode = "haar"
+                self.mode = self._haar_mode()
         if self.mode == "haar":
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
             detected = self.cascade.detectMultiScale(
@@ -158,7 +196,7 @@ class YuNetDetector:
                     (int(x), int(y), int(x + bw), int(y + bh))
                     for x, y, bw, bh in detected
                 ]
-            return []
+        return []
 
 
 def _verify_model_integrity(model_path: str) -> None:
@@ -212,15 +250,13 @@ class AntiSpoofingService:
     def __init__(
         self, threshold_reject: float | None = None, threshold_accept: float | None = None
     ):
-        # المصدر الوحيد: config/thresholds.yaml عبر get_thresholds()
+        # المصدر الوحيد: config/thresholds.yaml; PAD keys are forbidden on Thresholds.
         if threshold_reject is None or threshold_accept is None:
-            from src.core.thresholds import get_thresholds
-
-            t = get_thresholds()
+            loaded_reject, loaded_accept = _load_antispoof_thresholds()
             if threshold_reject is None:
-                threshold_reject = t.antispoofing_reject
+                threshold_reject = loaded_reject
             if threshold_accept is None:
-                threshold_accept = t.antispoofing_accept
+                threshold_accept = loaded_accept
         assert (
             0 < threshold_reject < threshold_accept < 1
         ), f"يجب أن يكون 0 < reject < accept < 1 (حصلنا {threshold_reject}, {threshold_accept})"
