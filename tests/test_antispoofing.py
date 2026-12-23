@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 from src.core.thresholds import reset_cache
-from src.services.antispoofing_service import AntiSpoofingService
+from src.services.antispoofing_service import AntiSpoofingService, PADState
 
 
 def _pad_thresholds():
@@ -24,7 +24,8 @@ def _pad_thresholds():
 def test_real_face_is_accepted_or_reviewed(antispoof_service, real_face_bytes):
     r = antispoof_service.check(real_face_bytes)
     assert r["decision"] in ("ACCEPT", "REVIEW", "FORCE_REVIEW"), f"face rejected: {r}"
-    assert r["is_live"] == (r["decision"] in ("ACCEPT", "FORCE_REVIEW"))
+    assert r["is_live"] is (r["decision"] == "ACCEPT" and r["model_trusted"])
+    assert r["model_trusted"] is (r["state"] == PADState.VERIFIED.value and os.environ.get("MODEL_VERIFIED", "false").lower() == "true")
     assert 0.0 <= r["antispoofing_score"] <= 1.0
 
 
