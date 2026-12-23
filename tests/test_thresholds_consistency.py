@@ -1,11 +1,11 @@
 """Thresholds: YAML loading, validation, and PAD-key prohibition."""
+from pathlib import Path
+
 import pytest
 import yaml
-from pathlib import Path
 
 from src.core import thresholds as T
 from src.core.thresholds import Thresholds, get_thresholds, reset_cache
-
 
 YAML_PATH = Path("config/thresholds.yaml")
 
