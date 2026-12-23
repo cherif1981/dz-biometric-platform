@@ -99,14 +99,30 @@ class VerificationEngine:
                 client_ip,
             )
 
+        pad_needs_review = False
         try:
             ar = self.antispoof.check(selfie_bytes)
-            asc = float(ar.get("score", 0))
+            # The PAD service publishes antispoofing_score and an explicit trust state.
+            # Do not infer trust from a numeric score or a legacy boolean field.
+            asc = float(ar.get("antispoofing_score", ar.get("score", 0.0)))
             scores["antispoof"] = asc
-            if not ar.get("is_real", False):
+            pad_model_trusted = (
+                ar.get("state") == "VERIFIED" and ar.get("model_verified") is True
+            )
+            if not pad_model_trusted:
+                pad_needs_review = True
+                reasons.append("PAD_MODEL_NOT_APPROVED")
+            elif ar.get("decision") == "REJECT":
                 reasons.append(f"SPOOF:{asc:.3f}")
-        except Exception as e:
-            reasons.append(f"ANTISPOOF_ERR:{e}")
+            elif ar.get("decision") != "ACCEPT" or ar.get("is_live") is not True:
+                pad_needs_review = True
+                reasons.append(f"PAD_REVIEW:{ar.get('decision', 'UNKNOWN')}")
+        except Exception:
+            # Model/runtime failure is not evidence that the person is an impostor.
+            # It must never turn into an automated acceptance or a false fraud claim.
+            pad_needs_review = True
+            reasons.append("PAD_UNAVAILABLE")
+
 
         try:
             fr = self.face.verify(id_bytes, selfie_bytes)
@@ -162,7 +178,15 @@ class VerificationEngine:
             else 0.0
         )
 
-        if not reasons:
+        hard_failure = any(
+            reason.startswith(("SPOOF:", "FACE:", "LIVE:", "FIELD:"))
+            for reason in reasons
+        )
+        if hard_failure:
+            st = VerificationStatus.REJECTED
+        elif pad_needs_review:
+            st = VerificationStatus.MANUAL_REVIEW
+        elif not reasons:
             st = VerificationStatus.VERIFIED
         elif (
             fs >= self.ft - self.band
