@@ -336,12 +336,22 @@ class AntiSpoofingService:
         return self._result(real_score, decision, reason, self.detector.name)
 
     def _result(self, score: float, decision: str, reason: str, detector: str) -> dict:
+        # A loaded model is not necessarily a scientifically validated model.
+        # Only an explicitly approved model may produce a trusted live signal.
+        model_trusted = self.state == PADState.VERIFIED and MODEL_VERIFIED
+        if decision == "ACCEPT" and (FORCE_REVIEW or not model_trusted):
+            decision = "FORCE_REVIEW"
+            reason = "model not approved for automated acceptance"
+        is_live = decision == "ACCEPT" and model_trusted and not FORCE_REVIEW
         if _metrics:
             _metrics.record_antispoof_result(decision, score)
         return {
-            "is_live": decision == "ACCEPT",  # توافق خلفي
-            "decision": decision,  # "ACCEPT" | "REVIEW" | "REJECT"
+            "is_live": is_live,  # compatibility field; true only for trusted acceptance
+            "decision": decision,
             "antispoofing_score": float(score),
+            "state": self.state.value,
+            "model_verified": bool(MODEL_VERIFIED),
+            "model_trusted": bool(model_trusted),
             "reason": reason,
             "detector": detector,
         }
@@ -372,7 +382,7 @@ def _install_antispoof_guard(cls):
                 and r.get("decision") == "ACCEPT"
                 and (FORCE_REVIEW or not MODEL_VERIFIED)
             ):
-                r = {**r, "decision": "FORCE_REVIEW"}
+                r = {**r, "decision": "FORCE_REVIEW", "is_live": False, "model_trusted": False}
             return r
 
         setattr(cls, name, wrapper)
