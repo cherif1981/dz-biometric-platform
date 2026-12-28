@@ -106,9 +106,7 @@ class VerificationEngine:
             # Do not infer trust from a numeric score or a legacy boolean field.
             asc = float(ar.get("antispoofing_score", ar.get("score", 0.0)))
             scores["antispoof"] = asc
-            pad_model_trusted = (
-                ar.get("state") == "VERIFIED" and ar.get("model_verified") is True
-            )
+            pad_model_trusted = ar.get("state") == "VERIFIED" and ar.get("model_verified") is True
             if not pad_model_trusted:
                 pad_needs_review = True
                 reasons.append("PAD_MODEL_NOT_APPROVED")
@@ -122,7 +120,6 @@ class VerificationEngine:
             # It must never turn into an automated acceptance or a false fraud claim.
             pad_needs_review = True
             reasons.append("PAD_UNAVAILABLE")
-
 
         try:
             fr = self.face.verify(id_bytes, selfie_bytes)
@@ -179,8 +176,7 @@ class VerificationEngine:
         )
 
         hard_failure = any(
-            reason.startswith(("SPOOF:", "FACE:", "LIVE:", "FIELD:"))
-            for reason in reasons
+            reason.startswith(("SPOOF:", "FACE:", "LIVE:", "FIELD:")) for reason in reasons
         )
         if hard_failure:
             st = VerificationStatus.REJECTED

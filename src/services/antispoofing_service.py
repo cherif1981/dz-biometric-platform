@@ -39,7 +39,9 @@ def _resolve_model_path() -> str:
 
 MODEL_PATH = _resolve_model_path()
 YUNET_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
-YUNET_PATH = str(pathlib.Path(__file__).resolve().parents[2] / "models" / "face_detection_yunet_2023mar.onnx")
+YUNET_PATH = str(
+    pathlib.Path(__file__).resolve().parents[2] / "models" / "face_detection_yunet_2023mar.onnx"
+)
 INPUT_SIZE = (80, 80)
 SCALE = 2.7
 
@@ -51,7 +53,7 @@ def _load_real_class_index() -> int:
 
     import yaml
 
-    yaml_p = (pathlib.Path(__file__).resolve().parents[2] / "config" / "security.yaml")
+    yaml_p = pathlib.Path(__file__).resolve().parents[2] / "config" / "security.yaml"
     if not yaml_p.exists():
         raise RuntimeError(
             "security.yaml missing: cannot determine real_class_index; refusing to start"
@@ -192,10 +194,7 @@ class YuNetDetector:
                 minSize=(24, 24),
             )
             if len(detected):
-                return [
-                    (int(x), int(y), int(x + bw), int(y + bh))
-                    for x, y, bw, bh in detected
-                ]
+                return [(int(x), int(y), int(x + bw), int(y + bh)) for x, y, bw, bh in detected]
         return []
 
 
@@ -209,7 +208,7 @@ def _verify_model_integrity(model_path: str) -> None:
 
     import yaml
 
-    yaml_p = (pathlib.Path(__file__).resolve().parents[2] / "config" / "security.yaml")
+    yaml_p = pathlib.Path(__file__).resolve().parents[2] / "config" / "security.yaml"
     if not yaml_p.exists():
         raise RuntimeError(
             "security.yaml missing: cannot verify model integrity; refusing to load model"

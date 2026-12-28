@@ -15,7 +15,7 @@ def read_and_verify_qr(image_path: str, pem_public: bytes) -> dict:
     if not objs:
         raise ValueError("لا يوجد رمز QR في الصورة.")
     package = json.loads(objs[0].data.decode("utf-8"))
-    payload   = base64.b64decode(package["payload"])
+    payload = base64.b64decode(package["payload"])
     signature = base64.b64decode(package["signature"])
     pub = serialization.load_pem_public_key(pem_public)
     try:
